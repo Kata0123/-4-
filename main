@@ -1,0 +1,72 @@
+import os
+import time
+from multiprocessing import Pool, cpu_count
+from PIL import Image
+
+INPUT_FOLDER = "images"
+OUTPUT_FOLDER = "processed"
+
+os.makedirs(INPUT_FOLDER, exist_ok=True)
+os.makedirs(OUTPUT_FOLDER, exist_ok=True)
+
+
+def create_test_images(count=10):
+    for i in range(count):
+        img = Image.new(
+            "RGB",
+            (2000, 1500),
+            color=(i * 20 % 255, i * 40 % 255, i * 60 % 255)
+        )
+
+        img.save(f"{INPUT_FOLDER}/img_{i}.jpg")
+
+
+def process_image(filename):
+    input_path = os.path.join(INPUT_FOLDER, filename)
+    output_path = os.path.join(OUTPUT_FOLDER, "out_" + filename)
+
+    img = Image.open(input_path)
+
+    img = img.rotate(-90, expand=True)
+    img = img.resize((800, 600), Image.LANCZOS)
+    img = img.convert("L")
+
+    img.save(output_path)
+
+
+def sequential_processing(files):
+    start = time.time()
+
+    for file in files:
+        process_image(file)
+
+    end = time.time()
+
+    print(f"Последовательная обработка: {end - start:.2f} сек")
+
+
+def parallel_processing(files):
+    start = time.time()
+
+    with Pool(cpu_count()) as pool:
+        pool.map(process_image, files)
+
+    end = time.time()
+
+    print(f"Multiprocessing обработка: {end - start:.2f} сек")
+
+
+if __name__ == "__main__":
+
+    create_test_images(20)
+
+    image_files = [
+        file for file in os.listdir(INPUT_FOLDER)
+        if file.endswith(".jpg")
+    ]
+
+    print("Начинаем обработку...\n")
+
+    sequential_processing(image_files)
+
+    parallel_processing(image_files)
